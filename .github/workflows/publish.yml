@@ -1,0 +1,19 @@
+name: Nightly Build
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 0 * * *'
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  main:
+    uses: minefarts/nightly-pypi-publisher/.github/workflows/run.yml@6d824dc409f40cc2265c2b1ed27415ddb8f046e4
+    with:
+      is_pure_py: true
+    secrets:
+      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+

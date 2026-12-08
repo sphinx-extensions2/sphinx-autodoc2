@@ -6,7 +6,7 @@ build-backend = "flit_core.buildapi"
 name = "autodoc2"
 
 [project]
-name = "sphinx-autodoc2"
+name = "minefarts-sphinx-autodoc2"
 dynamic = ["version", "description"]
 authors = [{name = "Chris Sewell", email = "chrisj_sewell@hotmail.com"}]
 license = {file = "LICENSE"}
@@ -20,7 +20,7 @@ keywords = ["sphinx", "autodoc", "extension", "documentation"]
 urls = {Home = "https://github.com/chrisjsewell/sphinx-autodoc2"}
 requires-python = ">=3.8"
 dependencies = [
-    "astroid>=2.7,<4",
+    "astroid>=4.3.0",
     "tomli; python_version<'3.11'",
     "typing-extensions"
 ]
