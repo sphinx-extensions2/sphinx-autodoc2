@@ -288,3 +288,49 @@ def build_package(tmp_path: Path) -> Path:
         "utf-8",
     )
     return package
+
+
+@pytest.mark.parametrize("reexport", [False, True])
+def test_docstring_warning_source_line(tmp_path: Path, reexport: bool):
+    package = tmp_path / "example"
+    package.mkdir()
+    (package / "__init__.py").write_text(
+        "from .model import Thing as PublicThing\n__all__ = ['PublicThing']\n"
+        if reexport
+        else "",
+        encoding="utf-8",
+    )
+    module = package / "model.py"
+    module.write_text(
+        "class Thing:\n"
+        "    def __init__(\n"
+        "        self,\n"
+        "    ):\n"
+        '        """\n'
+        "        Summary.\n"
+        "\n"
+        "        Missing closing ticks: ``value`\n"
+        '        """\n',
+        encoding="utf-8",
+    )
+    source = tmp_path / "docs"
+    source.mkdir()
+    (source / "conf.py").write_text(
+        "project = 'Test'\nextensions = ['autodoc2']\nautodoc2_packages = ['../example']\n",
+        encoding="utf-8",
+    )
+    (source / "index.rst").write_text(
+        "Test\n====\n\n.. toctree::\n\n   apidocs/index\n", encoding="utf-8"
+    )
+    warnings = io.StringIO()
+    app = SphinxTestApp(srcdir=sphinx_path(source), warning=warnings)
+    try:
+        app.build()
+    finally:
+        app.cleanup()
+    warning = next(
+        line
+        for line in warnings.getvalue().splitlines()
+        if "Inline literal start-string without end-string" in line
+    )
+    assert f"{module}:8:" in warning
