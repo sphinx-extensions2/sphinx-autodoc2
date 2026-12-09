@@ -26,6 +26,7 @@ class ItemData(t.TypedDict, total=False):
     doc: Required[str]
 
     range: tuple[int, int]
+    doc_line: int  # first retained docstring line, if different from range start + 1
 
     ## module / package
     file_path: None | str

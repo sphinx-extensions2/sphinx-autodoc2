@@ -100,6 +100,18 @@ def fix_docstring_indent(s: None | str, tabsize: int = 8) -> str:
     return "\n".join(lines)
 
 
+def _record_doc_line(item: ItemData, doc_node: nodes.Const | None) -> None:
+    """Record the first retained docstring line if it differs from the usual offset."""
+    if doc_node is None or not item["doc"].strip():
+        return
+    first_text = next(
+        i for i, line in enumerate(doc_node.value.splitlines()) if line.strip()
+    )
+    line = doc_node.fromlineno + first_text
+    if line != item.get("range", (0, 0))[0] + 1:
+        item["doc_line"] = line
+
+
 def walk_node(node: nodes.NodeNG, state: State) -> t.Iterable[ItemData]:
     func = _FUNC_MAPPER.get(type(node))
     if func is not None:
@@ -121,6 +133,8 @@ def yield_module(node: nodes.Module, state: State) -> t.Iterable[ItemData]:
         "encoding": node.file_encoding,
         "all": astroid_utils.get_module_all(node),
     }
+
+    _record_doc_line(parent, node.doc_node)
 
     for child in node.get_children():
         if isinstance(child, nodes.ImportFrom):
@@ -199,6 +213,8 @@ def _yield_assign(
     }
     if node.fromlineno is not None and node.tolineno is not None:
         data["range"] = (node.fromlineno, node.tolineno)
+    if isinstance(doc_node, nodes.Expr) and isinstance(doc_node.value, nodes.Const):
+        _record_doc_line(data, doc_node.value)
     yield data
 
 
@@ -253,6 +269,7 @@ def yield_function_def(
         data["doc_inherited"] = doc_inherited
     if node.fromlineno is not None and node.tolineno is not None:
         data["range"] = (node.fromlineno, node.tolineno)
+    _record_doc_line(data, node.doc_node)
     if properties:
         data["properties"] = properties
 
@@ -286,6 +303,7 @@ def yield_class_def(node: nodes.ClassDef, state: State) -> t.Iterable[ItemData]:
         parent["doc_inherited"] = doc_inherited
     if node.fromlineno is not None and node.tolineno is not None:
         parent["range"] = (node.fromlineno, node.tolineno)
+    _record_doc_line(parent, node.doc_node)
     yield parent
 
     new_state = state.copy(name_stack=[*state.name_stack, node.name])

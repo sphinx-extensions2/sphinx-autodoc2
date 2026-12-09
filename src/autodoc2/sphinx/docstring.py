@@ -105,6 +105,9 @@ class DocstringRenderer(SphinxDirective):
             source_item["range"][0] if source_item and ("range" in source_item) else 0
         )
 
+        if source_item and "doc_line" in source_item:
+            source_offset = source_item["doc_line"] - 1
+
         if source_path:
             # ensure rebuilds when the source file changes
             self.env.note_dependency(source_path)
@@ -151,9 +154,7 @@ class DocstringRenderer(SphinxDirective):
                 if source_path:
                     # Here we perform a nested render, but temporarily setup the document/reporter
                     # with the correct document path and lineno for the included file.
-                    with change_source(
-                        self.state, source_path, source_offset - directive_line
-                    ):
+                    with change_source(self.state, source_path, source_offset):
                         base = nodes.Element()
                         base.source = source_path
                         base.line = source_offset
@@ -161,7 +162,7 @@ class DocstringRenderer(SphinxDirective):
                             doc_lines,
                             source=source_path,
                             items=[
-                                (source_path, i + source_offset + 1)
+                                (source_path, i + source_offset)
                                 for i in range(len(doc_lines))
                             ],
                         )
